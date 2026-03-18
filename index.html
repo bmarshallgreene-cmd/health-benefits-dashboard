@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FT Health Benefits — District Comparison</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #111827;
+      padding: 28px 32px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      margin-bottom: 28px;
+      border-left: 4px solid #1d4ed8;
+      padding-left: 16px;
+    }
+    .page-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.2;
+    }
+    .page-header p {
+      font-size: 0.82rem;
+      color: #6b7280;
+      margin-top: 5px;
+    }
+
+    /* ── KPI Cards ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      border-top: 3px solid transparent;
+    }
+    .card.accent-blue  { border-color: #1d4ed8; }
+    .card.accent-green { border-color: #16a34a; }
+    .card.accent-amber { border-color: #d97706; }
+    .card.accent-slate { border-color: #64748b; }
+
+    .card-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+    .card-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1;
+    }
+    .card-value.blue  { color: #1d4ed8; }
+    .card-value.green { color: #16a34a; }
+    .card-value.amber { color: #b45309; }
+    .card-sub {
+      font-size: 0.72rem;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .controls label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #374151;
+      margin-right: 2px;
+    }
+
+    .search-box, .ctrl-select {
+      padding: 7px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      background: #fff;
+      outline: none;
+      color: #111827;
+      transition: border-color 0.15s;
+    }
+    .search-box { width: 220px; }
+    .search-box:focus, .ctrl-select:focus { border-color: #1d4ed8; }
+    .ctrl-select { cursor: pointer; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      overflow: auto;
+      max-height: 72vh;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead tr {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    th {
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #6b7280;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    th:hover { background: #f1f5f9; color: #374151; }
+    th.sorted { color: #1d4ed8; }
+    th .si { margin-left: 3px; font-size: 0.65rem; opacity: 0.5; }
+    th.sorted .si { opacity: 1; }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #fafbfc; }
+
+    /* Yosemite row */
+    tr.yos td {
+      background: #eff6ff !important;
+    }
+    tr.yos:hover td { background: #dbeafe !important; }
+    tr.yos .dname { font-weight: 700; color: #1d4ed8; }
+    tr.yos .dname::before { content: "★ "; font-size: 0.75em; }
+
+    /* Rank cell */
+    .rank { color: #9ca3af; font-size: 0.8rem; text-align: center; font-variant-numeric: tabular-nums; }
+    .rank.top5 { color: #16a34a; font-weight: 700; }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .no-data { color: #d1d5db; }
+
+    /* Delta vs Yosemite */
+    .delta { text-align: right; font-size: 0.82rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .delta.above { color: #16a34a; }
+    .delta.below { color: #dc2626; }
+    .delta.same  { color: #6b7280; }
+
+    /* Fully paid badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .badge-yes { background: #dcfce7; color: #15803d; }
+    .badge-no  { background: #fff3cd; color: #92400e; }
+    .badge-unk { background: #f3f4f6; color: #9ca3af; }
+
+    /* Bar */
+    .bar-cell { min-width: 120px; }
+    .bar-bg {
+      background: #f1f5f9;
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: #93c5fd;
+      transition: width 0.3s;
+    }
+    .bar-fill.yos-bar { background: #1d4ed8; }
+    .bar-fill.top  { background: #86efac; }
+    .bar-fill.bot  { background: #fca5a5; }
+
+    /* Footer */
+    .table-footer {
+      padding: 9px 14px;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      border-top: 1px solid #f3f4f6;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Full-Time Faculty Health Benefits — District Comparison</h1>
+  <p>California Community College Districts &nbsp;·&nbsp; Annual employer medical contribution &nbsp;·&nbsp; ★ = Yosemite CCD</p>
+</div>
+
+<div class="cards" id="cards"></div>
+
+<div class="controls">
+  <label>Search</label>
+  <input class="search-box" type="text" id="search" placeholder="Filter by district name…" oninput="render()">
+  <label style="margin-left:8px">Filter</label>
+  <select class="ctrl-select" id="filterPaid" onchange="render()">
+    <option value="">All districts</option>
+    <option value="yes">Fully paid plan only</option>
+    <option value="no">No fully paid plan</option>
+  </select>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th onclick="setSort('rank')" style="text-align:center">Rank <span class="si" id="si-rank">▼</span></th>
+        <th onclick="setSort('name')">District <span class="si" id="si-name">⇅</span></th>
+        <th onclick="setSort('avg')" class="num">Avg Medical <span class="si" id="si-avg">⇅</span></th>
+        <th onclick="setSort('max')" class="num">Max Medical <span class="si" id="si-max">⇅</span></th>
+        <th onclick="setSort('delta')" class="num">vs. Yosemite <span class="si" id="si-delta">⇅</span></th>
+        <th onclick="setSort('paid')">Fully Paid Plan <span class="si" id="si-paid">⇅</span></th>
+        <th class="bar-cell">Relative Max</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="table-footer">
+    <span id="count-note"></span>
+    <span>Click any column header to sort</span>
+  </div>
+</div>
+
+<script>
+const RAW = [
+  ["Yosemite",25692,26400,"Yes"],
+  ["Gavilan",null,28500,"No"],
+  ["Compton",17000,17000,"Yes"],
+  ["Antelope Valley",null,17500,"No"],
+  ["Foothill-DeAnza",null,44296.32,"No"],
+  ["Pasadena Area",27012,27012,"Yes"],
+  ["Mt. San Antonio",null,28184.3,"Yes"],
+  ["Riverside",48925.44,48925.44,"Yes"],
+  ["Ohlone",19500,19500,"Yes"],
+  ["Grossmont-Cuyamaca",null,30480,"Yes"],
+  ["Citrus",34477.44,37761.84,"Yes"],
+  ["Contra Costa",null,60690,"No"],
+  ["Mira Costa",null,34908,"Yes"],
+  ["Mt. San Jacinto",null,21187.5,"Yes"],
+  ["El Camino",null,27000,"Yes"],
+  ["Napa Valley",14026.32,14026.32,"Yes"],
+  ["Lake Tahoe",20139.76,20139.76,"Yes"],
+  ["Kern",22165.8,22165.8,"Yes"],
+  ["Palomar",null,34068,"Yes"],
+  ["West Kern",20850,20850,"Yes"],
+  ["Santa Barbara",null,31465.56,"Yes"],
+  ["San Bernardino",18288,18288,"Yes"],
+  ["Victor Valley",26244,26244,"Yes"],
+  ["San Diego CCD",null,33840,"Yes"],
+  ["Marin CCD",23747,41830,"No"],
+  ["Shasta-Tehama-Trinity Joint CCD",null,20628,"No"],
+  ["Merced CCD",31068,31068,"No"],
+  ["Lassen",23496,23496,"Yes"]
+];
+
+const data = RAW.map(([name, avg, max, paidStr]) => ({
+  name, avg, max,
+  paid: paidStr === "Yes" ? true : paidStr === "No" ? false : null
+}));
+
+// Assign global ranks by max (1 = highest)
+const sorted = [...data].filter(d => d.max != null).sort((a,b) => b.max - a.max);
+sorted.forEach((d, i) => { d.rank = i + 1; });
+data.filter(d => d.max == null).forEach(d => { d.rank = null; });
+
+const GLOBAL_MAX = Math.max(...data.map(d => d.max).filter(Boolean));
+const GLOBAL_MIN = Math.min(...data.map(d => d.max).filter(Boolean));
+const YOS = data.find(d => d.name === 'Yosemite');
+
+let sortCol = 'rank';
+let sortDir = 1;
+
+function $id(id) { return document.getElementById(id); }
+
+function fmt(n, showCents = false) {
+  if (n == null) return null;
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+
+function fmtDelta(n) {
+  if (n == null) return null;
+  const sign = n >= 0 ? '+' : '';
+  return sign + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+}
+
+function setSort(col) {
+  if (sortCol === col) { sortDir *= -1; }
+  else { sortCol = col; sortDir = col === 'name' ? 1 : (col === 'rank' ? 1 : -1); }
+  $id('sortCol') && ($id('sortCol').value = col);
+  render();
+}
+
+function render() {
+  const q = $id('search').value.toLowerCase();
+  const filterPaid = $id('filterPaid').value;
+
+  // Update sort icons
+  ['rank','name','avg','max','delta','paid'].forEach(c => {
+    const el = $id('si-' + c);
+    if (!el) return;
+    const th = el.closest('th');
+    if (c === sortCol) {
+      el.textContent = sortDir === 1 ? '▲' : '▼';
+      th.classList.add('sorted');
+    } else {
+      el.textContent = '⇅';
+      th.classList.remove('sorted');
+    }
+  });
+
+  let rows = data.filter(d => {
+    if (q && !d.name.toLowerCase().includes(q)) return false;
+    if (filterPaid === 'yes' && d.paid !== true) return false;
+    if (filterPaid === 'no' && d.paid !== false) return false;
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    let av, bv;
+    if (sortCol === 'name')  { av = a.name; bv = b.name; }
+    else if (sortCol === 'avg')   { av = a.avg ?? -Infinity; bv = b.avg ?? -Infinity; }
+    else if (sortCol === 'max')   { av = a.max ?? -Infinity; bv = b.max ?? -Infinity; }
+    else if (sortCol === 'rank')  { av = a.rank ?? 999; bv = b.rank ?? 999; }
+    else if (sortCol === 'delta') { av = (a.max??0) - YOS.max; bv = (b.max??0) - YOS.max; }
+    else if (sortCol === 'paid')  { av = a.paid === true ? 0 : a.paid === false ? 1 : 2; bv = b.paid === true ? 0 : b.paid === false ? 1 : 2; }
+    else { av = a.rank ?? 999; bv = b.rank ?? 999; }
+    if (av < bv) return -sortDir;
+    if (av > bv) return sortDir;
+    return 0;
+  });
+
+  const tbody = $id('tbody');
+  tbody.innerHTML = '';
+
+  rows.forEach(d => {
+    const isYos = d.name === 'Yosemite';
+    const delta = d.max != null ? d.max - YOS.max : null;
+    const barW = d.max ? Math.round((d.max / GLOBAL_MAX) * 100) : 0;
+    const barCls = isYos ? 'yos-bar' : d.max === GLOBAL_MAX ? 'top' : d.max === GLOBAL_MIN ? 'bot' : '';
+
+    let deltaCls = 'same', deltaStr = '—';
+    if (delta != null && !isYos) {
+      deltaCls = delta > 0 ? 'above' : 'below';
+      deltaStr = fmtDelta(delta);
+    } else if (isYos) {
+      deltaStr = '—';
+    }
+
+    let paidHtml;
+    if (d.paid === true)  paidHtml = '<span class="badge badge-yes">Yes</span>';
+    else if (d.paid === false) paidHtml = '<span class="badge badge-no">No</span>';
+    else paidHtml = '<span class="badge badge-unk">?</span>';
+
+    const rankHtml = d.rank
+      ? `<span class="rank${d.rank <= 5 ? ' top5' : ''}">${d.rank}</span>`
+      : `<span class="rank no-data">—</span>`;
+
+    const tr = document.createElement('tr');
+    if (isYos) tr.className = 'yos';
+
+    tr.innerHTML = `
+      <td style="text-align:center">${rankHtml}</td>
+      <td><span class="dname">${d.name}</span></td>
+      <td class="num">${d.avg != null ? fmt(d.avg) : '<span class="no-data">—</span>'}</td>
+      <td class="num"><strong>${d.max != null ? fmt(d.max) : '<span class="no-data">—</span>'}</strong></td>
+      <td class="delta ${deltaCls}">${deltaStr}</td>
+      <td>${paidHtml}</td>
+      <td class="bar-cell">
+        <div class="bar-bg"><div class="bar-fill ${barCls}" style="width:${barW}%"></div></div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  $id('count-note').textContent = `${rows.length} of ${data.length} districts`;
+}
+
+function buildCards() {
+  const withMax = data.filter(d => d.max != null);
+  const peerAvg = Math.round(withMax.reduce((s,d) => s + d.max, 0) / withMax.length);
+  const above = withMax.filter(d => d.max > YOS.max).length;
+  const below = withMax.filter(d => d.max < YOS.max).length;
+  const paidYes = data.filter(d => d.paid === true).length;
+  const paidNo  = data.filter(d => d.paid === false).length;
+
+  const cards = [
+    {
+      label: 'Yosemite Rank',
+      value: `#${YOS.rank}`,
+      sub: `of ${withMax.length} districts by max medical`,
+      cls: 'blue', accent: 'accent-blue'
+    },
+    {
+      label: 'Yosemite Max Medical',
+      value: fmt(YOS.max),
+      sub: `${above} districts pay more · ${below} pay less`,
+      cls: '', accent: 'accent-blue'
+    },
+    {
+      label: 'Peer Avg (Max Medical)',
+      value: fmt(peerAvg),
+      sub: `${fmt(YOS.max - peerAvg)} vs. peer average`,
+      cls: YOS.max >= peerAvg ? 'green' : 'amber',
+      accent: YOS.max >= peerAvg ? 'accent-green' : 'accent-amber'
+    },
+    {
+      label: 'Fully Paid Plan',
+      value: `${paidYes} / ${data.length}`,
+      sub: `${paidNo} districts do not offer one`,
+      cls: '', accent: 'accent-slate'
+    },
+  ];
+
+  $id('cards').innerHTML = cards.map(c => `
+    <div class="card ${c.accent}">
+      <div class="card-label">${c.label}</div>
+      <div class="card-value ${c.cls}">${c.value}</div>
+      <div class="card-sub">${c.sub}</div>
+    </div>
+  `).join('');
+}
+
+buildCards();
+render();
+</script>
+</body>
+</html>
